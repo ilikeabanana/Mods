@@ -1,6 +1,6 @@
-﻿using System.Collections;
+﻿using HarmonyLib;
+using System.Collections;
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Events;
@@ -8,10 +8,12 @@ using UnityEngine.SceneManagement;
 
 namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
 {
+    [HarmonyPatch]
     public class MaterialSwapper
     {
         public static Material snow;
         public static Material ice;
+        public static Material redIce;
         public static Material iceLight;
 
         public static UnityAction OnFinish;
@@ -36,12 +38,21 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             snow = Addressables.LoadAssetAsync<Material>("Assets/Materials/Snow.mat").WaitForCompletion(); // Load the snow
             ice = Addressables.LoadAssetAsync<Material>("Assets/Materials/IceThicker.mat").WaitForCompletion(); // Load the ice
             iceLight = Addressables.LoadAssetAsync<Material>("Assets/Materials/Ice.mat").WaitForCompletion(); // Load the ice
+
+            redIce = new Material(ice);
+            redIce.color = Color.red;
+
             SceneManager.sceneLoaded += SceneManager_sceneLoaded;
         }
 
         private static void SceneManager_sceneLoaded(Scene arg0, LoadSceneMode arg1)
         {
+            // Replace() always runs because it fires OnFinish (trees, lights, etc. depend on it).
+            // The material swapping inside it is what the config toggles.
             Plugin.Coroutine(delayedReplace());
+
+            if (ModConfig.SnowySand.Value)
+                PostProcessV2_Handler.Instance.sandTex = snow.mainTexture;
         }
 
         static IEnumerator delayedReplace()
@@ -55,7 +66,10 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             GameObject[] allObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var obj in allObjects)
             {
-                ReplaceObjectMaterial(obj);
+                ReplaceStaticStatue(obj);
+
+                if (ModConfig.MaterialChanger.Value)
+                    ReplaceObjectMaterial(obj);
             }
 
             StatueFake[] allStatues = Object.FindObjectsByType<StatueFake>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -66,10 +80,67 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             OnFinish?.Invoke();
         }
 
+        const string StatueName = "Statue";
+
+        static void ReplaceStaticStatue(GameObject obj)
+        {
+            if (obj.name.StartsWith(StatueName) && obj.transform.Find("CerberusStatic") != null)
+            {
+                ReplaceStatue(obj.transform.Find("CerberusStatic").gameObject);
+            }
+        }
+
         public static void ReplaceStatue(GameObject stat)
         {
+            if (!ModConfig.IcyCerberus.Value) return;
+
             stat.transform.Find("Cerberus").GetComponent<Renderer>().material = ice;
             stat.transform.Find("Cerberus_Fused").GetComponent<Renderer>().material = ice;
+        }
+
+        [HarmonyPatch(typeof(StatueBoss), nameof(StatueBoss.Start))]
+        [HarmonyPostfix]
+        public static void IcyCerberus(StatueBoss __instance)
+        {
+            if (!ModConfig.IcyCerberus.Value) return;
+
+            Plugin.Logger.LogInfo("Replacing this stupid ass unjolly statue");
+            EnemySimplifier[] simplifiers = __instance.GetComponentsInChildren<EnemySimplifier>(true);
+            foreach (var simp in __instance.GetComponentsInChildren<EnemySimplifier>(true))
+            {
+                // stops UpdateColors() from tinting your ice
+                simp.ignoreCustomColor = true;
+
+                // replace every material slot, not just the first
+                Renderer rend = simp.GetComponent<Renderer>();
+                if (rend != null)
+                {
+                    var mats = new Material[rend.sharedMaterials.Length];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = ice;
+                    rend.materials = mats;
+                }
+
+                simp.originalMaterial = ice;
+                simp.originalMaterial2 = ice;
+                simp.originalMaterial3 = ice;
+                simp.enragedMaterial = redIce;
+
+                // only replace these if they exist, otherwise SetOutline may index past matList
+                if (simp.simplifiedMaterial != null) simp.simplifiedMaterial = ice;
+                if (simp.simplifiedMaterial2 != null) simp.simplifiedMaterial2 = ice;
+                if (simp.simplifiedMaterial3 != null) simp.simplifiedMaterial3 = ice;
+                if (simp.enragedSimplifiedMaterial != null) simp.enragedSimplifiedMaterial = redIce;
+
+                // null means Awake hasn't run; it'll build everything from the values above
+                if (simp.materialDict == null) continue;
+
+                if (rend != null) simp.matList = rend.materials;
+
+                simp.materialDict[EnemySimplifier.MaterialState.normal] = ice;
+                simp.materialDict[EnemySimplifier.MaterialState.simplified] = ice;
+                simp.materialDict[EnemySimplifier.MaterialState.enraged] = redIce;
+                simp.materialDict[EnemySimplifier.MaterialState.enragedSimplified] = redIce;
+            }
         }
 
         static bool NameContainsAny(string name, string[] keywords)
@@ -175,14 +246,8 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             return isGlassName(mat.name);
         }
 
-        const string StatueName = "Statue";
-
         public static void ReplaceObjectMaterial(GameObject obj)
         {
-            if (obj.name.StartsWith(StatueName) && obj.transform.Find("CerberusStatic") != null)
-            {
-                ReplaceStatue(obj.transform.Find("CerberusStatic").gameObject);
-            }
             if (Plugin.IgnoreObject(obj)) return;
             Renderer rend = obj.GetComponent<Renderer>();
             obj.isStatic = false; // yeh
@@ -257,6 +322,32 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
         public static void ChangeTexture(Material mat)
         {
             mat.mainTexture = snow.mainTexture;
+        }
+
+        [HarmonyPatch(typeof(SandificationZone), nameof(SandificationZone.Start))]
+        [HarmonyPrefix]
+        public static void MakeItSnowy(SandificationZone __instance)
+        {
+            if (!ModConfig.SnowySand.Value) return;
+
+            Transform parent = __instance.transform.parent;
+            if (parent == null) return;
+
+
+            // particle replacement
+            ParticleSystem sys = parent.GetComponent<ParticleSystem>();
+            ParticleSystem.MainModule mainMod = sys.main;
+            mainMod.startColor = new ParticleSystem.MinMaxGradient(Color.white, Color.gray);
+
+            // torus replacement
+            Transform torus = parent.Find("Torus");
+            var torRend = torus.GetComponent<Renderer>();
+            torRend.material = new Material(torRend.material);
+            torRend.material.mainTexture = snow.mainTexture;
+
+            // shockwave replacement
+            Transform shock = parent.Find("Shockwave (1)");
+            shock.GetComponent<SpriteRenderer>().color = Color.white;
         }
     }
 }

@@ -14,6 +14,8 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
 
         private static void SceneManager_sceneLoaded(Scene arg0, LoadSceneMode arg1)
         {
+            if (!ModConfig.SolidWater.Value) return;
+
             foreach (var item in GameObject.FindObjectsByType<Water>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
             {
                 if (item.TryGetComponent<Collider>(out var col))
@@ -45,6 +47,6 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
 
         }
 
-        
+
     }
 }

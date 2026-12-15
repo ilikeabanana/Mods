@@ -17,7 +17,7 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
 
         public static void Init()
         {
-            return; // it is lowkey kinda annoying so im disabling it for now :P
+
             GetImages();
 
             SceneManager.sceneLoaded += SceneManager_sceneLoaded;
@@ -25,7 +25,8 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
 
         private static void SceneManager_sceneLoaded(Scene arg0, LoadSceneMode arg1)
         {
-            if(Plugin.BorderUI != null)
+            if (!ModConfig.Border.Value) return;
+            if (Plugin.BorderUI != null && Borders.Count > 0)
             {
                 Sprite randomSprite = Borders[UnityEngine.Random.Range(0, Borders.Count)];
 

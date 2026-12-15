@@ -22,6 +22,8 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers.TextChanger
 
         private static void ApplyReplacements(HudMessage hudMessage)
         {
+            if (!ModConfig.HudMessages.Value) return;
+
             // Safety net in case Init() was never called.
             if (replacingDicMsg1 == null || replacingDicMsg2 == null)
                 Init();

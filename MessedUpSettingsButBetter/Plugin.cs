@@ -2,7 +2,7 @@
 using BepInEx.Logging;
 using System.Collections.Generic;
 using UnityEngine;
-
+using Steamworks;
 namespace Messed_Up_Settings
 {
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]

@@ -22,6 +22,8 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers.TextChanger
         [HarmonyPrefix]
         public static void Awake_Postfix(ref BossHealthBar bossBar, BossBarManager __instance)
         {
+            if (!ModConfig.EnemyNames.Value) return;
+
             if (table == null) Init();
             if (table.ContainsKey(bossBar.bossName.ToUpper()))
             {
