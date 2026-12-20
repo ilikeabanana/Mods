@@ -5,7 +5,7 @@ using System.Text;
 
 namespace FUCKINGCHRISTMASMOD.ChristmasIfiers.TextChanger
 {
-    [HarmonyPatch(typeof(BossBarManager))]
+    [HarmonyPatch]
     public class EnemyNameChanger : BaseStringChanger
     {
         private static readonly EnemyNameChanger Instance = new EnemyNameChanger();
@@ -18,7 +18,7 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers.TextChanger
             table = GetTable(tables, "enemynames");
         }
 
-        [HarmonyPatch("CreateBossBar")]
+        [HarmonyPatch(typeof(BossBarManager), "CreateBossBar")]
         [HarmonyPrefix]
         public static void Awake_Postfix(ref BossHealthBar bossBar, BossBarManager __instance)
         {
@@ -28,6 +28,25 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers.TextChanger
             if (table.ContainsKey(bossBar.bossName.ToUpper()))
             {
                 bossBar.bossName = table[bossBar.bossName.ToUpper()];
+            }
+        }
+
+        [HarmonyPatch(typeof(EnemyInfoPage), "DisplayInfo", new Type[] { typeof(SpawnableObject) })]
+        [HarmonyPostfix]
+        public static void Replace_info(EnemyInfoPage __instance, SpawnableObject source)
+        {
+            if (!ModConfig.EnemyNames.Value) return;
+            if (table == null) Init();
+
+            string key = source.objectName.Trim().ToUpper();
+            if (table.TryGetValue(key, out string newName))
+            {
+                __instance.enemyPageTitle.text = newName;
+                __instance.enemyEntryTitle.text = newName;
+            }
+            else
+            {
+                Plugin.Logger.LogInfo($"No enemy name entry for '{key}'");
             }
         }
     }

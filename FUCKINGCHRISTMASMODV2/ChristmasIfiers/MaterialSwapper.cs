@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Events;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
@@ -319,9 +320,17 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             rend.sharedMaterials = mats;
         }
 
+        public static int _BlendTex = Shader.PropertyToID("_BlendTex");
+        public static LocalKeyword? VERTEX_BLENDING => field ??=
+    DefaultReferenceManager.TryGetInstance(out var instance) && instance.masterShader
+        ? new(instance.masterShader, "VERTEX_BLENDING")
+        : null;
         public static void ChangeTexture(Material mat)
         {
             mat.mainTexture = snow.mainTexture;
+
+            if (mat.HasTexture(_BlendTex) && mat.GetTexture(_BlendTex))
+                mat.SetTexture(_BlendTex, snow.mainTexture);
         }
 
         [HarmonyPatch(typeof(SandificationZone), nameof(SandificationZone.Start))]

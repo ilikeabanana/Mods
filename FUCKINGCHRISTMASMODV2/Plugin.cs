@@ -71,6 +71,7 @@ namespace FUCKINGCHRISTMASMOD
         public static GameObject SleighGeryon = null;
         public static GameObject Firework = null;
         public static GameObject ChristmasLights = null;
+        public static GameObject FireworkExplosion = null;
         public static GameObject Snowman = null;
         public static Material ThickestIce = null;
         public static Material ArchangelPainting = null;
@@ -134,6 +135,7 @@ namespace FUCKINGCHRISTMASMOD
                 Sleigh = BundleLoader.LoadObject("SleighTram.prefab");
                 SleighGeryon = BundleLoader.LoadObject("SleighGeryon.prefab");
                 Snowman = BundleLoader.LoadObject("Snowman.prefab");
+                FireworkExplosion = BundleLoader.LoadObject("FireworkExplosion.prefab");
                 SnowCleanerParticle = BundleLoader.LoadObject("Snow.prefab");
                 ChristmasLights = BundleLoader.LoadObject("ChristmasLight/Christmaslightt.prefab");
                 ChristmasMusic = BundleLoader.LoadSound("ChristmasTerminal.mp3");
@@ -174,8 +176,13 @@ namespace FUCKINGCHRISTMASMOD
         [HarmonyPostfix]
         private static void BlockLeaderboardScores(ref bool __result)
         {
-            if (!ModConfig.Snowball.Value) return;
-            __result = false;
+
+            if (ModConfig.Snowball.Value ||
+                (SceneHelper.CurrentScene == "5-4" && ModConfig.SolidWater.Value))
+            {
+                __result = false;
+            }
+            
         }
     }
 

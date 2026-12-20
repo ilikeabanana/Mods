@@ -19,6 +19,7 @@ namespace FUCKINGCHRISTMASMOD
         public static ConfigEntry<bool> SleighTram;
         public static ConfigEntry<bool> IndividualLevelChanges;
         public static ConfigEntry<bool> FireworkRockets;
+        public static ConfigEntry<bool> FireworkExplosions;
 
         // Scene Changers - Enemy Changes
         public static ConfigEntry<bool> IcyCerberus;
@@ -60,6 +61,7 @@ namespace FUCKINGCHRISTMASMOD
             IndividualLevelChanges = cfg.Bind(scene, "Individual Level Changes", true,
                 "Level-specific changes.");
             FireworkRockets = cfg.Bind(scene, "Firework Rockets", true, "Replace rockets with fireworks.");
+            FireworkExplosions = cfg.Bind(scene, "Firework Explosions", true, "Adds firework particles when explosions happen.");
 
             const string enemy = "Scene Changers/Enemy Changes";
             IcyCerberus = cfg.Bind(enemy, "Icy Cerberus", true, "Turn Cerberus statues into ice.");

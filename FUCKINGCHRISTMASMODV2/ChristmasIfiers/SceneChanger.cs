@@ -5,6 +5,7 @@ using TMPro;
 using Train;
 using ULTRAKILL.Cheats;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
@@ -234,8 +235,31 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             if (!ModConfig.SolidWater.Value) return;
             if (SceneHelper.CurrentScene != "Level 5-4") return;
             Transform Target = GameObject.FindObjectOfType<CheckPoint>().transform;
-
+            var check = Target.GetComponent<CheckPoint>();
             Teleport(Target, Target.GetComponent<CheckPoint>());
+            if (check)
+            {
+                check.toActivate.SetActive(true);
+                if (check.doorsToUnlock.Length != 0)
+                {
+                    foreach (Door door in check.doorsToUnlock)
+                    {
+                        if (door.locked)
+                        {
+                            door.Unlock();
+                        }
+                        if (door.startOpen)
+                        {
+                            door.Open(false, false);
+                        }
+                    }
+                }
+                UnityEvent onRestart = check.onRestart;
+                if (onRestart != null)
+                {
+                    onRestart.Invoke();
+                }
+            }
         }
 
         static void Teleport(Transform target, CheckPoint checkpoint = null)
@@ -331,6 +355,15 @@ namespace FUCKINGCHRISTMASMOD.ChristmasIfiers
             var modelChild = __instance.transform.Find("Model");
             if (modelChild != null)
                 Object.Destroy(modelChild.gameObject);
+        }
+
+        [HarmonyPatch(typeof(Explosion), nameof(Explosion.Start))]
+        [HarmonyPostfix]
+        public static void FireworkExplosion(Explosion __instance)
+        {
+            if (!ModConfig.FireworkExplosions.Value) return;
+
+            GameObject rocketModel = Object.Instantiate(Plugin.FireworkExplosion, __instance.transform.position, Plugin.FireworkExplosion.transform.rotation);
         }
     }
 
